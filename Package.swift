@@ -55,10 +55,12 @@ if ProcessInfo.processInfo.environment["LOCAL_BUILD"] != nil {
         path: "./automergeFFI.xcframework"
     )
 } else {
+    // INKHORN: the fork ships its own XCFramework from 0.7.2-inkhorn.3, because it adds FFI functions (INKHORN.md).
     FFIbinaryTarget = .binaryTarget(
         name: "automergeFFI",
-        url: "https://github.com/automerge/automerge-swift/releases/download/0.7.2/automergeFFI.xcframework.zip",
-        checksum: "10245378e74229b026f689b039d7df3cf17aeed353706d5f420dfd164f283a86"
+        // swiftlint:disable:next line_length
+        url: "https://github.com/nadcock/automerge-swift/releases/download/0.7.2-inkhorn.3/automergeFFI.xcframework.zip",
+        checksum: "f50e10f6c772381f4b978eeb51baefbec944c799d2894b1aef703c3010328da7"
     )
 }
 

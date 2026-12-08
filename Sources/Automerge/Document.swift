@@ -37,6 +37,11 @@ public final class Document: @unchecked Sendable {
             return try self.doc.wrapErrors { try body($0) }
         }
     }
+
+    /// INKHORN: runs an FFI call that does not change the document under the document lock.
+    func inkhornLockedRead<T>(_ body: (Doc) -> T) -> T {
+        lock { self.doc.wrapErrors { body($0) } }
+    }
     
     #if canImport(Combine)
     private let objectDidChangeSubject: PassthroughSubject<(), Never> = .init()

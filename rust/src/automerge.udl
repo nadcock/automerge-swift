@@ -257,6 +257,10 @@ interface Doc {
     Change? change_by_hash(ChangeHash hash);
 
     sequence<Patch> difference(sequence<ChangeHash> before, sequence<ChangeHash> after);
+    // INKHORN: incremental patches since the diff cursor, for the editor binding (cost scales with the change, not the document).
+    void update_diff_cursor();
+    void reset_diff_cursor();
+    sequence<Patch> diff_incremental();
 
     void commit_with(string? msg, i64 time);
 

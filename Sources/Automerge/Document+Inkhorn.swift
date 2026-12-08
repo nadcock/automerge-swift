@@ -22,3 +22,25 @@ public extension Document {
         try inkhornLockedFFI { try $0.joinBlock(obj: obj.bytes, index: index) }
     }
 }
+
+public extension Document {
+    /// INKHORN: starts recording patches from the current state, or moves the start to the current state.
+    ///
+    /// Use with ``diffIncremental()``. Unlike ``difference(since:)``, whose cost grows with the document, the cost
+    /// of incremental patches grows only with the changes made since the cursor.
+    func updateDiffCursor() {
+        inkhornLockedRead { $0.updateDiffCursor() }
+    }
+
+    /// INKHORN: stops recording patches and moves the cursor back to the empty document, so a later
+    /// ``diffIncremental()`` describes the whole document. Call this when incremental patches are no longer needed.
+    func resetDiffCursor() {
+        inkhornLockedRead { $0.resetDiffCursor() }
+    }
+
+    /// INKHORN: returns the patches for every change since the diff cursor, local or merged, and moves the cursor
+    /// to the current state. Without a cursor (never set, or reset), the patches describe the whole document.
+    func diffIncremental() -> [Patch] {
+        inkhornLockedRead { $0.diffIncremental() }.map { Patch($0) }
+    }
+}

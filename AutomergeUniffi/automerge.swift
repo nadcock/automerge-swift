@@ -570,6 +570,8 @@ public protocol DocProtocol : AnyObject {
     
     func deleteInMap(obj: ObjId, key: String) throws 
     
+    func diffIncremental()  -> [Patch]
+    
     func difference(before: [ChangeHash], after: [ChangeHash])  -> [Patch]
     
     func encodeChangesSince(heads: [ChangeHash]) throws  -> [UInt8]
@@ -650,6 +652,8 @@ public protocol DocProtocol : AnyObject {
     
     func receiveSyncMessageWithPatches(state: SyncState, msg: [UInt8]) throws  -> [Patch]
     
+    func resetDiffCursor() 
+    
     func save()  -> [UInt8]
     
     func setActor(actor: ActorId) 
@@ -665,6 +669,8 @@ public protocol DocProtocol : AnyObject {
     func textAt(obj: ObjId, heads: [ChangeHash]) throws  -> String
     
     func textEncoding()  -> TextEncoding
+    
+    func updateDiffCursor() 
     
     func updateText(obj: ObjId, chars: String) throws 
     
@@ -852,6 +858,13 @@ open func deleteInMap(obj: ObjId, key: String)throws  {try rustCallWithError(Ffi
         FfiConverterString.lower(key),$0
     )
 }
+}
+    
+open func diffIncremental() -> [Patch] {
+    return try!  FfiConverterSequenceTypePatch.lift(try! rustCall() {
+    uniffi_uniffi_automerge_fn_method_doc_diff_incremental(self.uniffiClonePointer(),$0
+    )
+})
 }
     
 open func difference(before: [ChangeHash], after: [ChangeHash]) -> [Patch] {
@@ -1205,6 +1218,12 @@ open func receiveSyncMessageWithPatches(state: SyncState, msg: [UInt8])throws  -
 })
 }
     
+open func resetDiffCursor() {try! rustCall() {
+    uniffi_uniffi_automerge_fn_method_doc_reset_diff_cursor(self.uniffiClonePointer(),$0
+    )
+}
+}
+    
 open func save() -> [UInt8] {
     return try!  FfiConverterSequenceUInt8.lift(try! rustCall() {
     uniffi_uniffi_automerge_fn_method_doc_save(self.uniffiClonePointer(),$0
@@ -1270,6 +1289,12 @@ open func textEncoding() -> TextEncoding {
     uniffi_uniffi_automerge_fn_method_doc_text_encoding(self.uniffiClonePointer(),$0
     )
 })
+}
+    
+open func updateDiffCursor() {try! rustCall() {
+    uniffi_uniffi_automerge_fn_method_doc_update_diff_cursor(self.uniffiClonePointer(),$0
+    )
+}
 }
     
 open func updateText(obj: ObjId, chars: String)throws  {try rustCallWithError(FfiConverterTypeDocError.lift) {
@@ -3454,6 +3479,9 @@ private var initializationResult: InitializationResult = {
     if (uniffi_uniffi_automerge_checksum_method_doc_delete_in_map() != 1721) {
         return InitializationResult.apiChecksumMismatch
     }
+    if (uniffi_uniffi_automerge_checksum_method_doc_diff_incremental() != 53667) {
+        return InitializationResult.apiChecksumMismatch
+    }
     if (uniffi_uniffi_automerge_checksum_method_doc_difference() != 13614) {
         return InitializationResult.apiChecksumMismatch
     }
@@ -3574,6 +3602,9 @@ private var initializationResult: InitializationResult = {
     if (uniffi_uniffi_automerge_checksum_method_doc_receive_sync_message_with_patches() != 42532) {
         return InitializationResult.apiChecksumMismatch
     }
+    if (uniffi_uniffi_automerge_checksum_method_doc_reset_diff_cursor() != 36856) {
+        return InitializationResult.apiChecksumMismatch
+    }
     if (uniffi_uniffi_automerge_checksum_method_doc_save() != 20308) {
         return InitializationResult.apiChecksumMismatch
     }
@@ -3596,6 +3627,9 @@ private var initializationResult: InitializationResult = {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_uniffi_automerge_checksum_method_doc_text_encoding() != 58521) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_uniffi_automerge_checksum_method_doc_update_diff_cursor() != 9932) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_uniffi_automerge_checksum_method_doc_update_text() != 26364) {

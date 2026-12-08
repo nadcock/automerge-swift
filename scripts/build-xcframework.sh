@@ -58,11 +58,13 @@ rm -rf "${XCFRAMEWORK_FOLDER}"
 
 mkdir -p "${SWIFT_FOLDER}"
 echo "▸ Generate Swift Scaffolding Code"
+# INKHORN: --no-format keeps the generated file as upstream commits it, even when swiftformat is on PATH.
 cargo run --manifest-path "$RUST_FOLDER/Cargo.toml"  \
     --features=uniffi/cli \
     --bin uniffi-bindgen generate \
     "$RUST_FOLDER/src/automerge.udl" \
     --language swift \
+    --no-format \
     --out-dir "${SWIFT_FOLDER}"
 
 echo "▸ Building for x86_64-apple-ios"

@@ -667,6 +667,26 @@ impl Doc {
         patches.into_iter().map(Patch::from).collect()
     }
 
+    // INKHORN: incremental patches. `update_diff_cursor` starts recording at the current state, `diff_incremental`
+    // returns the patches recorded since and moves the cursor, and `reset_diff_cursor` stops recording.
+    pub fn update_diff_cursor(&self) {
+        let mut doc = self.0.write().unwrap();
+        doc.update_diff_cursor();
+    }
+
+    pub fn reset_diff_cursor(&self) {
+        let mut doc = self.0.write().unwrap();
+        doc.reset_diff_cursor();
+    }
+
+    pub fn diff_incremental(&self) -> Vec<Patch> {
+        let mut doc = self.0.write().unwrap();
+        doc.diff_incremental()
+            .into_iter()
+            .map(Patch::from)
+            .collect()
+    }
+
     pub fn change_by_hash(&self, hash: ChangeHash) -> Option<Change> {
         let doc = self.0.write().unwrap();
         doc.get_change_by_hash(&am::ChangeHash::from(hash))
