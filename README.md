@@ -1,5 +1,7 @@
 # Automerge-swift
 
+> **Inkhorn fork.** This `inkhorn` branch is Inkhorn's fork of the 0.7.2 release. Its XCFramework is built by GitHub Actions; see [INKHORN.md](INKHORN.md), "Releases", for how to build and release it.
+
 The project is an [Automerge](https://automerge.org) implementation, a library of data structures for building collaboraative applications, in Swift.
 Automerge is cross platform and cross-language, allowing you to provide collaboration support between browsers and native apps.
 
