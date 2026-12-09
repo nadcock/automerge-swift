@@ -567,6 +567,13 @@ impl Doc {
 
     pub fn commit_with(&self, message: Option<String>, time: i64) {
         let mut doc = self.0.write().unwrap();
+        // INKHORN: with nothing pending, commit nothing. automerge 0.7.2's `commit_with` opens a transaction even
+        // then; for an actor that has never written, that leaves the actor in the patch log after the empty commit
+        // removes it from the document, and the next merge or apply panics with `PatchLogMismatch`. An empty
+        // commit makes no change either way. Fixed upstream in automerge 0.10.0 (automerge/automerge#1390).
+        if doc.pending_ops() == 0 {
+            return;
+        }
         let mut options = automerge::transaction::CommitOptions::default();
         options.set_time(time);
         if let Some(message) = message {

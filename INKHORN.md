@@ -9,7 +9,8 @@ This branch (`inkhorn`) is Inkhorn's fork of automerge-swift, based on the **0.7
 - `Document.updateDiffCursor()`, `Document.diffIncremental()`, and `Document.resetDiffCursor()` (from `0.7.2-inkhorn.3`): thin FFI wrappers over the Rust core's `update_diff_cursor`, `diff_incremental`, and `reset_diff_cursor`. `difference(since:)` costs time in proportion to the document; incremental patches cost time in proportion to the change. Inkhorn's editor binding uses them to read the marks Automerge gives typed text (about 0.002 ms instead of 5 ms on a 10,000-word document, and 21 ms on 50,000 words).
 - `scripts/build-xcframework.sh` generates the Swift bindings with `--no-format`, so the committed file stays in upstream's shape when SwiftFormat is installed.
 - Workflows `inkhorn-xcframework.yml` and `inkhorn-release-verify.yml`, and `scripts/inkhorn-release-package.sh` (see Releases).
-- Tests: `InkhornCursorEncodingTests`, `InkhornRegressionTests`, and `InkhornDiffIncrementalTests`.
+- `Document.commitWith()` commits nothing when no operations are pending (from `0.7.2-inkhorn.5`, in `rust/src/doc.rs`). In the 0.7.2 core an empty commit by an actor that has not yet written to the document breaks the next merge or `applyEncodedChangesWithPatches` with a `PatchLogMismatch` panic when that actor sorts before the document's other actors, and the panic poisons the document. Fixed upstream in automerge 0.10.0 (automerge/automerge#1390). A failed operation that leaves an empty transaction open can still reach the same core bug; only a newer core fixes that.
+- Tests: `InkhornCursorEncodingTests`, `InkhornRegressionTests`, `InkhornDiffIncrementalTests`, and `InkhornEmptyCommitTests`.
 - Cherry-picked from upstream `main`: cd2b9b7 (pins actors in `testMarkPatches`, which fails at random on 0.7.2).
 
 All changes are marked `INKHORN` in the source.
