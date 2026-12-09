@@ -59,8 +59,8 @@ if ProcessInfo.processInfo.environment["LOCAL_BUILD"] != nil {
     FFIbinaryTarget = .binaryTarget(
         name: "automergeFFI",
         // swiftlint:disable:next line_length
-        url: "https://github.com/nadcock/automerge-swift/releases/download/0.7.2-inkhorn.4/automergeFFI.xcframework.zip",
-        checksum: "ce3793ce60b2d51a2eac19b768f8e403f19a0f87cb887c0b7feb0b4bda9c06b2"
+        url: "https://github.com/nadcock/automerge-swift/releases/download/0.7.2-inkhorn.5/automergeFFI.xcframework.zip",
+        checksum: "e425add92cddf4980e6c8a449a56abe6911e0aa1cd0d296083d2f3de776b9b2e"
     )
 }
 
