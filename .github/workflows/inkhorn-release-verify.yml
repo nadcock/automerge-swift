@@ -1,0 +1,65 @@
+# INKHORN: checks a published 0.7.2-inkhorn.N release before Inkhorn pins it (INKHORN.md, "Releases").
+# Release events run this file from the release's tagged commit.
+name: Inkhorn release verification
+
+on:
+  release:
+    types: [published]
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    if: startsWith(github.event.release.tag_name, '0.7.2-inkhorn.')
+    runs-on: macos-latest
+    timeout-minutes: 60
+    env:
+      GH_TOKEN: ${{ github.token }}
+      TAG: ${{ github.event.release.tag_name }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Package.swift points at this release's asset, with its checksum
+        run: |
+          expected="https://github.com/$GITHUB_REPOSITORY/releases/download/$TAG/automergeFFI.xcframework.zip"
+          url=$(grep -o 'https://github.com/[^"]*automergeFFI.xcframework.zip' Package.swift)
+          checksum=$(grep -o 'checksum: "[0-9a-f]\{64\}"' Package.swift | grep -o '[0-9a-f]\{64\}')
+          if [[ "$url" != "$expected" ]]; then
+            echo "::error::Package.swift points at $url, expected $expected"
+            exit 1
+          fi
+          curl -fsSL -o /tmp/automergeFFI.xcframework.zip "$url"
+          actual=$(shasum -a 256 /tmp/automergeFFI.xcframework.zip | cut -d' ' -f1)
+          if [[ "$actual" != "$checksum" ]]; then
+            echo "::error::the asset's SHA-256 is $actual, Package.swift says $checksum"
+            exit 1
+          fi
+
+      - name: The asset was uploaded by the build workflow
+        run: |
+          uploader=$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/$TAG" \
+            -q '.assets[] | select(.name == "automergeFFI.xcframework.zip") | .uploader.login')
+          if [[ "$uploader" != "github-actions[bot]" ]]; then
+            echo "::error::the XCFramework was uploaded by '$uploader', not by the build workflow"
+            exit 1
+          fi
+
+      - name: Only release files changed since the commit the XCFramework was built from
+        run: |
+          built=$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/$TAG" -q '.body' \
+            | grep -o 'Built from commit [0-9a-f]\{40\}' | awk '{print $4}')
+          if [[ -z "$built" ]]; then
+            echo "::error::the release notes do not name the commit the XCFramework was built from"
+            exit 1
+          fi
+          changed=$(git diff --name-only "$built" HEAD | grep -v -E '^(Package\.swift|INKHORN\.md|README\.md)$' || true)
+          if [[ -n "$changed" ]]; then
+            echo "::error::files changed since the build commit: $changed"
+            exit 1
+          fi
+
+      - name: Tests against the released XCFramework
+        run: swift test --disable-keychain

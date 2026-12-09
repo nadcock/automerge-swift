@@ -1,0 +1,19 @@
+# INKHORN: lints only the files the fork adds, with Inkhorn's rules (Inkhorn's .swiftlint.yml).
+# Upstream files keep upstream's style so upstream changes merge cleanly.
+included:
+  - Sources/**/*Inkhorn*.swift
+  - Tests/**/Inkhorn*.swift
+disabled_rules:
+  - todo
+  - trailing_comma
+opt_in_rules:
+  - force_unwrapping
+  - empty_count
+  - explicit_init
+  - first_where
+  - sorted_first_last
+line_length:
+  warning: 140
+  error: 200
+identifier_name:
+  excluded: [id, x, y, i, j]
