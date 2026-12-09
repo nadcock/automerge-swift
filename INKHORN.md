@@ -28,6 +28,8 @@ From `0.7.2-inkhorn.4`, GitHub Actions builds the XCFramework, never a developer
 
 A tag `xcframework-dryrun-<anything>` runs the build and tests and keeps the zip as a workflow artifact, without a release.
 
+GitHub sometimes cancels a queued macOS job because no hosted runner picked it up ("The job was not acquired by Runner of type hosted even after multiple attempts"). `inkhorn-capacity-retry.yml` reruns such jobs of the two workflows above with `scripts/inkhorn-rerun-capacity-cancelled.sh`: only jobs cancelled before any step with that annotation, only when nothing else in the run failed, and at most 3 times per job, after which it fails and leaves the run for Nick (Nick, 2026-12-10). It takes effect only from the repository's default branch. `scripts/inkhorn-test-rerun-capacity-cancelled.sh` tests it with a fake GitHub CLI. Never a self-hosted runner for this repository: it is public.
+
 To build locally (only to debug the build): `./scripts/build-xcframework.sh`, then `./scripts/compress-framework.sh`, with rustup's proxies first on `PATH`.
 
 ## Upstream
