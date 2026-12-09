@@ -1,0 +1,105 @@
+# INKHORN: builds automergeFFI.xcframework from source on the pinned Rust toolchain in
+# scripts/build-xcframework.sh and attaches it to a draft release (INKHORN.md, "Releases").
+#
+# Start it by pushing a build tag on the commit to release:
+#   git tag xcframework-0.7.2-inkhorn.N && git push origin xcframework-0.7.2-inkhorn.N
+# A tag push runs this file from the tagged commit, so it works on the inkhorn branch even
+# though the repository's default branch is upstream's main.
+# A tag xcframework-dryrun-<anything> runs the same build and tests and keeps the zip as a
+# workflow artifact, without a release.
+name: Inkhorn XCFramework build
+
+on:
+  push:
+    tags: ["xcframework-0.7.2-inkhorn.*", "xcframework-dryrun-*"]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: inkhorn-xcframework
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: macos-latest
+    timeout-minutes: 180
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Release version
+        id: version
+        run: |
+          if [[ "$GITHUB_REF_NAME" == xcframework-dryrun-* ]]; then
+            echo "dryrun=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          echo "dryrun=false" >> "$GITHUB_OUTPUT"
+          version="${GITHUB_REF_NAME#xcframework-}"
+          if [[ ! "$version" =~ ^0\.7\.2-inkhorn\.[0-9]+$ ]]; then
+            echo "::error::build tags look like xcframework-0.7.2-inkhorn.N"
+            exit 1
+          fi
+          if gh release view "$version" >/dev/null 2>&1; then
+            echo "::error::release $version already exists; delete it or use the next number"
+            exit 1
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+      - name: Toolchain versions
+        id: tools
+        run: |
+          command -v rustup || brew install rustup
+          echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
+          echo "xcode=$(xcodebuild -version | tr '\n' ' ')" >> "$GITHUB_OUTPUT"
+
+      - name: Build XCFramework
+        run: ./scripts/build-xcframework.sh
+
+      - name: Generated bindings match the committed ones
+        run: git diff --exit-code -- AutomergeUniffi Sources/_CAutomergeUniffi
+
+      - name: Compress
+        run: |
+          ./scripts/compress-framework.sh
+          echo "SHA-256: \`$(shasum -a 256 automergeFFI.xcframework.zip | cut -d' ' -f1)\`" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Test against the new XCFramework
+        run: LOCAL_BUILD=true swift test --disable-keychain
+
+      - name: Keep the dry-run build
+        if: steps.version.outputs.dryrun == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: automergeFFI.xcframework.zip
+          path: automergeFFI.xcframework.zip
+
+      - name: Draft release with the XCFramework
+        if: steps.version.outputs.dryrun != 'true'
+        run: |
+          version="${{ steps.version.outputs.version }}"
+          sum=$(shasum -a 256 automergeFFI.xcframework.zip | cut -d' ' -f1)
+          rust=$(rustc +nightly-2025-11-18 --version)
+          cat > notes.md <<EOF
+          automergeFFI.xcframework.zip built by GitHub Actions, not on a developer machine.
+
+          - Built from commit $GITHUB_SHA
+          - SHA-256: $sum
+          - Rust: $rust
+          - Xcode: ${{ steps.tools.outputs.xcode }}
+          - Run: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID
+
+          To release: run scripts/inkhorn-release-package.sh $version $sum on the inkhorn branch,
+          commit, then publish this draft at that commit (INKHORN.md, "Releases").
+          EOF
+          gh release create "$version" automergeFFI.xcframework.zip --draft --target "$GITHUB_SHA" \
+            --title "$version" --notes-file notes.md
+          {
+            echo "### $version (draft)"
+            echo ""
+            echo "SHA-256: \`$sum\`"
+            echo ""
+            echo "Next: \`scripts/inkhorn-release-package.sh $version $sum\`"
+          } >> "$GITHUB_STEP_SUMMARY"
