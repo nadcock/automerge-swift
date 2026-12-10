@@ -1,0 +1,38 @@
+# INKHORN: reruns jobs of the fork's two workflows that GitHub cancelled before they started because no hosted runner
+# picked them up (macOS arm64 capacity). Never reruns real failures or jobs that started; at most 3 reruns per job,
+# then it fails and leaves the run for Nick. The rules are in scripts/inkhorn-rerun-capacity-cancelled.sh (INKHORN.md,
+# "Releases"). workflow_run workflows run from the default branch, so this takes effect only on the default branch.
+name: Inkhorn capacity retry
+
+on:
+  workflow_run:
+    workflows: [Inkhorn XCFramework build, Inkhorn release verification]
+    types: [completed]
+
+permissions: {}
+
+concurrency:
+  group: inkhorn-capacity-retry-${{ github.event.workflow_run.id }}
+  cancel-in-progress: false
+
+jobs:
+  retry:
+    name: Rerun jobs GitHub never gave a runner
+    if: github.event.workflow_run.conclusion == 'cancelled' || github.event.workflow_run.conclusion == 'failure'
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    permissions:
+      actions: write
+      checks: read
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Rerun capacity cancellations
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPOSITORY: ${{ github.repository }}
+          RUN_ID: ${{ github.event.workflow_run.id }}
+          RUN_ATTEMPT: ${{ github.event.workflow_run.run_attempt }}
+        run: scripts/inkhorn-rerun-capacity-cancelled.sh "$REPOSITORY" "$RUN_ID" "$RUN_ATTEMPT"
